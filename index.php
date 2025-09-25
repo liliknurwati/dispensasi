@@ -3,25 +3,34 @@ include 'config.php';
 
 // Proses simpan data
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $jenis = $_POST['jenis_dispensasi'];
-    $siswa = $_POST['siswa'];
+    $jenis = $_POST['jenis_dispensasi']; // id_jenis
+    $siswa = $_POST['siswa'];            // array id_siswa
     $tanggal = $_POST['tanggal'];
-    $guru = $_POST['guru'];
+    $guru = $_POST['guru'];             // id_guru
     $jam_mulai = $_POST['jam_mulai'];
     $sampai_jam = $_POST['sampai_jam'];
     $keterangan = $_POST['keterangan'];
 
-    if (isset($_POST['siswa'])) {
-        foreach ($_POST['siswa'] as $nama) {
-            $sql = "INSERT INTO dispensasi (id_siswa, id_jenis, id_guru, tanggal, jam_mulai, sampai_jam, keterangan) 
-                    VALUES ('$jenis', '$kelas', '$nama', '$tanggal', '$jam_mulai', '$sampai_jam', '$keterangan')";
+    if (!empty($siswa)) {
+        foreach ($siswa as $id_siswa) {
+            $sql = "INSERT INTO dispensasi 
+                        (id_siswa, id_jenis, id_guru, tanggal, jam_mulai, sampai_jam, keterangan) 
+                    VALUES 
+                        ('$id_siswa', '$jenis', '$guru', '$tanggal', '$jam_mulai', '$sampai_jam', '$keterangan')";
+
             mysqli_query($conn, $sql);
         }
+        echo "Data berhasil disimpan.";
+    } else {
+        echo "Tidak ada siswa yang dipilih.";
     }
 }
 
+
 // Ambil data untuk tabel
 $result = mysqli_query($conn, "SELECT * FROM dispensasi ORDER BY tanggal DESC, jam_mulai ASC");
+$result2 = mysqli_query($conn,"SELECT d.*, j.nama_jenis AS jenis_dispensasi, s.nama_siswa, k.nama_kelas AS kelas FROM dispensasi d JOIN jenis_dispensasi j ON d.id_jenis = j.id_jenis JOIN siswa s ON d.id_siswa = s.id_siswa JOIN kelas k ON s.id_kelas = k.id_kelas ORDER BY d.tanggal DESC;
+");
 ?>
 
 <!DOCTYPE html>
@@ -56,7 +65,7 @@ $result = mysqli_query($conn, "SELECT * FROM dispensasi ORDER BY tanggal DESC, j
             <div>
                 <label class="block text-sm font-medium mb-1">Jenis Dispensasi</label>
                 <select name="jenis_dispensasi" class="w-full border rounded-lg px-3 py-2" required>
-                <option value="">-- Pilih Jenis Dispensasi --</option>
+                    <option value="">-- Pilih Jenis Dispensasi --</option>
                     <?php
                     $kelasQuery = mysqli_query($conn, "SELECT * FROM jenis_dispensasi");
                     while ($k = mysqli_fetch_assoc($kelasQuery)) {
@@ -84,7 +93,7 @@ $result = mysqli_query($conn, "SELECT * FROM dispensasi ORDER BY tanggal DESC, j
                 <input type="date" name="tanggal" class="w-full border rounded-lg px-3 py-2" required>
             </div>
             <div>
-                <label class="block text-sm font-medium mb-1">Jenis Dispensasi</label>
+                <label class="block text-sm font-medium mb-1">Guru Piket</label>
                 <select name="guru" class="w-full border rounded-lg px-3 py-2" required>
                     <option value="">-- Pilih Guru Piket --</option>
                     <?php
@@ -137,21 +146,22 @@ $result = mysqli_query($conn, "SELECT * FROM dispensasi ORDER BY tanggal DESC, j
                 <tbody>
                     <?php
                     $no = 1;
-                    while ($row = mysqli_fetch_assoc($result)) {
+                    while ($row = mysqli_fetch_assoc($result2)) {
                         ?>
                         <tr class="border-b">
                             <td class="px-3 py-2 text-center"><?= $no++ ?></td>
                             <td class="px-3 py-2"><?= $row['jenis_dispensasi'] ?></td>
                             <td class="px-3 py-2"><?= $row['kelas'] ?></td>
-                            <td class="px-3 py-2"><?= $row['nama'] ?></td>
+                            <td class="px-3 py-2"><?= $row['nama_siswa'] ?></td>
                             <td class="px-3 py-2"><?= $row['tanggal'] ?></td>
-                            <td class="px-3 py-2"><?= $jam_mulai ?> - <?= $sampai_jam ?></td>
+                            <td class="px-3 py-2"><?= $row['jam_mulai'] ?> - <?= $row['sampai_jam'] ?></td>
                             <td class="px-3 py-2"><?= $row['keterangan'] ?></td>
                         </tr>
                     <?php } ?>
                 </tbody>
             </table>
         </div>
+
     </div>
 </body>
 
